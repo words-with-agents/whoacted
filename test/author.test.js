@@ -1,0 +1,55 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { agentIdentity, defineActions, forReader, formatAuthor, sessionLink } from "whoacted"
+
+test("credit the agent first and keep a distinct connected client", () => {
+  assert.equal(formatAuthor("Ana"), "Ana")
+  assert.equal(formatAuthor("Ana", "Codex"), "Codex (Ana)")
+  assert.deepEqual(agentIdentity("Gateway", " Codex "), { name: "Codex", via: "Gateway" })
+  assert.equal(agentIdentity("Codex", "codex").via, null)
+  assert.equal(agentIdentity("Claude", "Claude Code", true).via, null)
+  assert.equal(agentIdentity("Codex").name, "Codex")
+})
+
+test("a session must identify a safe destination", () => {
+  for (const bad of [undefined, "local-id", "javascript:alert(1)", "https://a:b@example.org", "t3-thread://v2/env/", "file:///a", "t3-thread://v2//id", "https://exam\nple.org"]) {
+    assert.equal(sessionLink(bad), null)
+  }
+  assert.equal(sessionLink("https://example.org/session"), "https://example.org/session")
+  assert.equal(sessionLink("t3-thread://v2/env:1/child/a%2Fb"), "https://app.t3.codes/threads/env%3A1/child%2Fa%252Fb")
+  assert.equal(sessionLink("t3-thread://v2/env/.."), "t3-thread://v2/env/..")
+})
+
+test("snapshot each write and scope private links to the authenticated principal", () => {
+  const actions = defineActions({ started: {}, updated: {} })
+  const principal = { id: "p", name: "Ana", email: "private" }
+  const session = { harness: "T3 Code", thread: "t3-thread://v2/env/first", token: "secret" }
+  const agent = { harness: "Codex", model: "model-a", session, prompt: "private" }
+  const input = { principal, agent, subject: "draft", client: "Gateway", at: 123 }
+  const first = actions.started(input)
+  session.thread = "https://example.org/second"
+  const second = actions.updated(input)
+  assert.deepEqual(first, {
+    action: "started", subject: "draft", at: 123, client: "Gateway",
+    principal: { id: "p", name: "Ana" },
+    agent: { harness: "Codex", model: "model-a", session: { harness: "T3 Code", thread: "t3-thread://v2/env/first" } },
+  })
+  assert.equal(forReader(second, "p").agent.session.thread, session.thread)
+  for (const id of ["other", null, undefined]) {
+    assert.deepEqual(forReader(first, id).agent.session, { harness: "T3 Code" })
+  }
+  assert.equal(forReader(first, "p").agent.session.thread, "t3-thread://v2/env/first")
+  principal.kind = "guest"
+  assert.equal(forReader(actions.updated(input), "p").agent.session.thread, undefined)
+  session.thread = "javascript:alert(1)"
+  assert.equal(actions.updated(input).agent.session.thread, undefined)
+})
+
+test("direct writes have no inferred agent or inherited origin", () => {
+  const { write } = defineActions({ write: {} })
+  const event = write({ principal: { id: "a" }, subject: "x" })
+  assert.ok(Number.isSafeInteger(event.at))
+  assert.equal(event.agent, undefined)
+  assert.throws(() => write({ ...event, principal: { id: " " } }), TypeError)
+  assert.throws(() => write({ ...event, at: NaN }), TypeError)
+})

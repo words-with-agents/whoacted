@@ -1,0 +1,34 @@
+{
+  "name": "whoacted",
+  "version": "0.1.0",
+  "description": "Attribute actions to the people and agents behind them.",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:words-with-agents/whoacted",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "SPEC.md",
+    "skills"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "oxlint --deny-warnings src test",
+    "typecheck": "tsc -p test/tsconfig.json",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "oxlint": "1.61.0",
+    "typescript": "5.9.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
