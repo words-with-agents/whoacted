@@ -1,14 +1,19 @@
-# whoacted
+[![whoacted. A byline for every change.](https://raw.githubusercontent.com/words-with-agents/whoacted/main/docs/banner.svg)](https://words-with-agents.github.io/whoacted/)
 
-Show who made each change, even when two agents work through the same account.
+<!-- automd:comark-badges packages=whoacted -->
 
-| Time (UTC) | Action | Author | Origin |
-| --- | --- | --- | --- |
-| 09:12 | Started a draft | Codex (Ana) | T3 Code, session A |
-| 09:16 | Updated the draft | Claude Code (Ana) | Terminal |
-| 09:21 | Published | Ana | Web |
+[![npm version](https://comark-ui.onmax.me/badge.svg?source=npm-version&package=whoacted&label=whoacted&icon=npm)](https://www.npmjs.com/package/whoacted)
+[![npm downloads](https://comark-ui.onmax.me/badge.svg?source=npm-downloads&package=whoacted&period=month&icon=npm)](https://www.npmjs.com/package/whoacted)
+[![CI](https://comark-ui.onmax.me/badge.svg?source=github-actions&repository=words-with-agents%2Fwhoacted&workflow=ci.yml&icon=github)](https://github.com/words-with-agents/whoacted/actions/workflows/ci.yml)
+[![license: MIT](https://comark-ui.onmax.me/badge.svg?label=license&value=MIT)](./LICENSE)
 
-The server supplies the account, connected client and time. The agent reports its harness, model and session on every write. Attribution alone says nothing about approval.
+<!-- /automd -->
+
+[![Documentation](https://comark-ui.onmax.me/badge.svg?label=docs&value=whoacted)](https://words-with-agents.github.io/whoacted/)
+
+Record who made each change when people and agents share an account. The server supplies the account, client and time. The agent reports its harness, model and session on every write.
+
+[Quick start](https://words-with-agents.github.io/whoacted/#record) · [Session privacy](https://words-with-agents.github.io/whoacted/#privacy) · [API](https://words-with-agents.github.io/whoacted/#api) · [Specification](SPEC.md)
 
 ## Record a change
 
