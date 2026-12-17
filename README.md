@@ -71,7 +71,7 @@ Treat [Readerly](https://github.com/words-with-agents/readerly) detection as hin
 
 ## Develop
 
-In a Node.js 24 checkout:
+In a Node.js 24 checkout, install locked dependencies. Lint `src` and `test` with warnings as errors. Build into `dist`, typecheck TypeScript tests without emitting files and run Node’s JavaScript tests.
 
 ```sh
 npm ci
