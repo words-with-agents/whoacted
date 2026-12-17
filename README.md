@@ -11,49 +11,72 @@
 
 [![Documentation](https://comark-ui.onmax.me/badge.svg?label=docs&value=whoacted)](https://words-with-agents.github.io/whoacted/)
 
-Record who made each change when people and agents share an account. The server supplies the account, client and time. The agent reports its harness, model and session on every write.
-
-[Quick start](https://words-with-agents.github.io/whoacted/#record) · [Session privacy](https://words-with-agents.github.io/whoacted/#privacy) · [API](https://words-with-agents.github.io/whoacted/#api) · [Specification](SPEC.md)
+`whoacted` attributes each change to an account and, when present, its agent, formatting an author byline. Different agents and sessions can share one account.
 
 ## Record a change
 
-Install with `npm install whoacted`. This ESM package has no runtime dependencies.
+In a Node.js 24 npm project ([Quick start](https://words-with-agents.github.io/whoacted/#record)):
 
-```ts
-import { defineActions, forReader, formatAuthor, sessionLink } from "whoacted"
-
-const record = defineActions({
-  "draft.started": {},
-  "draft.updated": {},
-  "comment.created": {},
-})
-
-const event = record["draft.started"]({
-  subject: "draft-42",
-  principal: { id: "p1", name: "Ana" },
-  client: "Gateway",
-  agent: {
-    harness: "Codex",
-    model: "example-model",
-    session: { harness: "T3 Code", thread: "t3-thread://v2/env/thread" },
-  },
-})
-
-const view = forReader(event, "p1")
-const account = view.principal.name ?? view.principal.id
-formatAuthor(account, view.agent?.harness) // Codex (Ana)
-sessionLink(view.agent?.session?.thread) // https://app.t3.codes/threads/env/thread
-forReader(event).agent?.session?.thread // undefined
+```sh
+npm install whoacted
 ```
 
-Record the event alongside the change in the same transaction. Pass `at` when the database already assigned a timestamp. Supply a fresh input for every action. Use `agentIdentity(client, harness)` to retain a distinct connected client as `via`. Pass `true` as its third argument if your client registry recognizes both names as aliases.
+Save `example.mjs` with fake IDs:
 
-Validate untrusted input at your API boundary. The recorder selects known fields. It keeps a thread that is a usable link or a bare identifier such as `claude:abc`, and drops anything else. Use `forReader` on the server after checking access to the resource. It hides the link from other readers. Apply any additional restrictions on account names, models and host labels before sending the response. `sessionLink` checks syntax only and returns `null` for a bare identifier, which names no host. Restrict destinations to hosts your application trusts.
+```js [example.mjs]
+import { defineActions, forReader, formatAuthor } from "whoacted"
 
-If your CLI uses [Readerly](https://github.com/words-with-agents/readerly), use its detection results as hints. A wrapper thread ID alone cannot identify a T3 Code environment. Ask the host for the complete link or omit it.
+const actions = defineActions({
+  "draft.started": {},
+  "draft.updated": {},
+  "draft.published": {},
+})
+const principal = { id: "p1", name: "Ana" }
+const subject = "draft-42"
+const events = [
+  actions["draft.started"]({ principal, subject, agent: { harness: "Codex", session: { thread: "codex:abc" } } }),
+  actions["draft.updated"]({ principal, subject, agent: { harness: "Claude Code", session: { thread: "claude:abc" } } }),
+  actions["draft.published"]({ principal, subject }),
+]
 
-Read the [specification](SPEC.md) to implement the same contract in another language. The [agent guide](skills/whoacted/SKILL.md) covers handoffs and voice commands.
+for (const event of events) {
+  const owner = forReader(event, "p1")
+  const anonymous = forReader(event)
+  console.log(
+    formatAuthor(owner.principal.name ?? owner.principal.id, owner.agent?.harness),
+    "| owner:", owner.agent?.session?.thread,
+    "| anonymous:", anonymous.agent?.session?.thread,
+  )
+}
+```
+
+```sh
+node example.mjs
+```
+
+```text [Output]
+Codex (Ana) | owner: codex:abc | anonymous: undefined
+Claude Code (Ana) | owner: claude:abc | anonymous: undefined
+Ana | owner: undefined | anonymous: undefined
+```
+
+This ESM package has no runtime dependencies. Authenticate and authorize each write and resource before calling `forReader`, which enforces neither. Send only the requester’s view and never log real thread IDs.
+
+Treat [Readerly](https://github.com/words-with-agents/readerly) detection as hints. A wrapper ID lacks the T3 Code environment, so ask the host for the full link or omit it.
+
+- [Session privacy](https://words-with-agents.github.io/whoacted/#privacy), reader access
+- [API](https://words-with-agents.github.io/whoacted/#api), five functions
+- [Specification](SPEC.md), shipped language-independent contract
+- [Agent guide](skills/whoacted/SKILL.md), handoffs and voice commands
 
 ## Develop
 
-Run `npm ci`, `npm run lint`, `npm run build`, `npm run typecheck` and `npm test` with Node 24.
+In a Node.js 24 checkout:
+
+```sh
+npm ci
+npm run lint
+npm run build
+npm run typecheck
+npm test
+```

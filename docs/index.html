@@ -36,59 +36,54 @@ footer{border-top:1px solid var(--line);margin-top:3rem}
 </nav>
 <img class="hero" src="banner.svg" width="1160" height="282" alt="Codex starts a draft for Ana, Claude Code edits it for her and Ana publishes it.">
 <main>
-<h1>Who made this change?</h1>
-<p>Two agents can share Ana’s account and work in different sessions. Save a separate event for each change so a reader can tell which agent started a draft, who revised it and when Ana published it herself.</p>
+<h1>Record a change and protect the session</h1>
+<p>Save one event per successful change, including edits and direct human writes.</p>
 <h2 id="record">Record an action</h2>
+<p>1. Install in a Node.js 24 npm project:</p>
 <pre><code>npm install whoacted</code></pre>
-<p>Define the actions your app supports. Get the account from the authenticated request and the connected client from the server. Validate the agent’s claims separately.</p>
+<p>2. Save <code>draft.mjs</code> with synthetic IDs:</p>
 <pre><code>import { defineActions, forReader, formatAuthor, sessionLink } from "whoacted"
 
-const actions = defineActions({
-  "draft.started": {},
-  "draft.published": {},
-})
-
-const principal = { id: "p1", name: "Ana" }
-const start = actions["draft.started"]({
+const actions = defineActions({ "draft.started": {} })
+const event = actions["draft.started"]({
   subject: "draft-42",
-  principal,
-  client: "Gateway",
+  principal: { id: "p1", name: "Ana" },
   agent: {
     harness: "Codex",
-    model: "example-model",
-    session: { harness: "T3 Code", thread: "t3-thread://v2/env/thread" },
+    session: { thread: "t3-thread://v2/env/thread" },
   },
 })
 
-const published = actions["draft.published"]({
-  subject: start.subject,
-  principal,
-})</code></pre>
-<p>Store the event in the same transaction as the change. Use the existing event on a retry. Each call sets <code>at</code> to server time in Unix milliseconds unless you supply the timestamp. A direct human write omits <code>agent</code>.</p>
+const view = forReader(event, "p1")
+console.log(formatAuthor(view.principal.name ?? view.principal.id, view.agent?.harness))
+console.log(sessionLink(view.agent?.session?.thread))
+console.log(forReader(event, "another-reader").agent?.session?.thread)</code></pre>
+<p>3. Run it for the byline, an unopened locally built link, and <code>undefined</code>:</p>
+<pre><code>node draft.mjs</code></pre>
+<pre><code>Codex (Ana)
+https://app.t3.codes/threads/env/thread
+undefined</code></pre>
+<p>Authenticate and authorize each write independently. Set the account <code>principal</code> from the request and <code>client</code> from the server’s connected app. Validate unverified agent claims (tool <code>harness</code>, <code>model</code>, <code>session</code> host, and private <code>thread</code>) at your boundary. Store each event in the change’s transaction, reuse it on retries, and pass fresh attribution.</p>
+<p>Agent prompt: Add <code>whoacted</code> using https://words-with-agents.github.io/whoacted/.</p>
 <h2 id="privacy">Show the author, protect the session</h2>
-<p>Check access to the resource first. Pass the signed-in reader’s ID to <code>forReader</code> on the server before returning an event.</p>
-<pre><code>const view = forReader(start, "p1")
-formatAuthor(view.principal.name ?? view.principal.id, view.agent?.harness)
-// "Codex (Ana)"
-
-sessionLink(view.agent?.session?.thread)
-// "https://app.t3.codes/threads/env/thread"
-
-forReader(start, "another-reader").agent?.session?.thread
-// undefined</code></pre>
-<p>Keep links out of logs, exports and notifications. The app decides which hosts to trust and which names or model labels it can share. A session link never grants access.</p>
+<p>Check resource access before server-side <code>forReader</code> calls with the signed-in reader’s ID. Apply disclosure rules to names, models, and host labels. Exclude session links from logs, public exports, and notifications. URL checks keep queries and fragments, so omit secrets. Trust only approved destinations because links never authorize access.</p>
 <h2 id="api">API reference</h2>
 <dl>
-<dt><code>defineActions(catalog)</code></dt><dd>Returns one recorder per key. A recorder requires a nonblank action name, subject and principal ID. It snapshots known fields and rejects timestamps outside the safe integer range.</dd>
-<dt><code>agentIdentity(client, harness, sameClient?)</code></dt><dd>Returns a display name and the connected client as <code>via</code> when they differ. Set <code>sameClient</code> if your registry recognizes both names as aliases.</dd>
-<dt><code>formatAuthor(account, agent?)</code></dt><dd>Returns <code>Codex (Ana)</code> for an agent or <code>Ana</code> for a person writing directly.</dd>
-<dt><code>forReader(event, readerId?)</code></dt><dd>Hides the thread link from guests and anyone other than the authenticated principal. Other metadata stays visible.</dd>
-<dt><code>sessionLink(thread?)</code></dt><dd>Converts a complete T3 Code link into a web link and accepts HTTP and HTTPS URLs without embedded credentials. Returns <code>null</code> for bare IDs and unsupported schemes. Native links with dot segments stay native.</dd>
+<dt><code>defineActions(catalog)</code></dt>
+<dd>Returns an in-memory recorder per own enumerable string key as <code>action</code>. Requires a nonblank key, object <code>subject</code>, and <code>principal.id</code>. <code>Principal</code> adds optional <code>name</code> and <code>kind</code> (<code>"person"</code>, <code>"service"</code>, or <code>"guest"</code>). Snapshots known fields, unaffected by later session mutations. Keeps supported links or bare IDs like <code>claude:abc</code> verbatim, dropping others. Defaults <code>at</code> to <code>Date.now()</code> (Unix milliseconds) unless supplied, rejecting non-safe integers. Omit <code>agent</code> on human writes or pass <code>agent: {}</code> for unknown agents.</dd>
+<dt><code>agentIdentity(client, harness?, sameClient?)</code></dt>
+<dd>Defaults <code>sameClient</code> to <code>false</code>. Sets <code>name</code> to a nonempty trimmed <code>harness</code> (allowing <code>null</code>), or <code>client</code>. Sets <code>via</code> to <code>client</code>, or <code>null</code> on case-insensitive trimmed matches and aliases when <code>sameClient</code> is <code>true</code>.</dd>
+<dt><code>formatAuthor(account, agent?)</code></dt>
+<dd>Returns <code>"Codex (Ana)"</code> for an agent, or <code>"Ana"</code> when <code>agent</code> is omitted, empty, or <code>null</code>. Pass <code>view.principal.name ?? view.principal.id</code> when <code>name</code> is absent.</dd>
+<dt><code>forReader(event, readerId?)</code></dt>
+<dd>Reveals a thread only on exact nonempty non-<code>guest</code> <code>principal.id</code> matches, without authenticating. Absent, <code>null</code>, empty, different, or <code>"guest"</code> cases yield <code>undefined</code> and drop empty sessions. Other metadata, including session <code>harness</code>, stays visible.</dd>
+<dt><code>sessionLink(thread?)</code></dt>
+<dd>Checks syntax without contacting hosts. Accepts <code>http:</code> and <code>https:</code> URLs without username or password. Splits exact <code>t3-thread://v2/</code> links once into nonempty environment and ID, encoding each web segment (including slashes and <code>%</code>). Keeps native links only when the environment or entire ID is <code>.</code> or <code>..</code>. Returns <code>null</code> for hostless bare IDs, unsupported schemes, malformed UTF-16, control characters, missing T3 parts, <code>null</code>, or <code>undefined</code>.</dd>
 </dl>
 <h2 id="agents">Voice commands and handoffs</h2>
-<p>If Ana asks a voice assistant to update a draft, record the agent that performed the edit. Use the app’s authenticated account. A voice recording cannot establish who approved a change. Keep transcripts out of the event.</p>
-<p>When another agent takes over, send its own harness, model and session. Omit unknown fields. For unattended jobs, identify the service account with <code>kind: "service"</code>.</p>
-<footer><a href="https://github.com/words-with-agents/whoacted/blob/main/SPEC.md">Specification</a><a href="https://github.com/words-with-agents/whoacted/blob/main/skills/whoacted/SKILL.md">Agent guide</a><a href="https://www.npmjs.com/package/whoacted">npm ↗</a></footer>
+<p>Credit the editing agent on voice commands. Recordings cannot establish approval. Exclude transcripts.</p>
+<p>On handoffs, report the executing agent’s own <code>agent.harness</code>, <code>agent.model</code>, <code>agent.session.harness</code>, and <code>agent.session.thread</code>, omitting unknowns. Give unattended jobs their service account and <code>principal.kind: "service"</code>.</p>
+<footer><a href="https://github.com/words-with-agents/whoacted/blob/main/SPEC.md">Specification</a> <a href="https://github.com/words-with-agents/whoacted/blob/main/skills/whoacted/SKILL.md">Agent guide</a> <a href="https://www.npmjs.com/package/whoacted">npm ↗</a></footer>
 </main>
 </body>
 </html>
