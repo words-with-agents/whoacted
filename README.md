@@ -48,7 +48,7 @@ forReader(event).agent?.session?.thread // undefined
 
 Record the event alongside the change in the same transaction. Pass `at` when the database already assigned a timestamp. Supply a fresh input for every action. Use `agentIdentity(client, harness)` to retain a distinct connected client as `via`. Pass `true` as its third argument if your client registry recognizes both names as aliases.
 
-Validate untrusted input at your API boundary. The recorder selects known fields and drops unusable thread links. Use `forReader` on the server after checking access to the resource. It hides the link from other readers. Apply any additional restrictions on account names, models and host labels before sending the response. `sessionLink` checks syntax only. Restrict destinations to hosts your application trusts.
+Validate untrusted input at your API boundary. The recorder selects known fields. It keeps a thread that is a usable link or a bare identifier such as `claude:abc`, and drops anything else. Use `forReader` on the server after checking access to the resource. It hides the link from other readers. Apply any additional restrictions on account names, models and host labels before sending the response. `sessionLink` checks syntax only and returns `null` for a bare identifier, which names no host. Restrict destinations to hosts your application trusts.
 
 If your CLI uses [Readerly](https://github.com/words-with-agents/readerly), use its detection results as hints. A wrapper thread ID alone cannot identify a T3 Code environment. Ask the host for the complete link or omit it.
 

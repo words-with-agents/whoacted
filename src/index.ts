@@ -59,9 +59,16 @@ export interface ActionInput extends Attribution {
   at?: number
 }
 
+function isBareId(thread: string): boolean {
+  if (!/^[\w.:/-]+$/.test(thread)) return false
+  if (/^(?:https?|t3-thread|file|ftp|javascript|vbscript|data|blob|about|mailto|tel):/i.test(thread)) return false
+  return !thread.includes(":/") && thread.split("/").every(part => part && part !== "." && part !== "..")
+}
+
 function snapshot(agent: Agent, includeThread: boolean): Agent {
   const { harness, model, session } = agent
-  const thread = includeThread && sessionLink(session?.thread) ? session?.thread : undefined
+  const value = includeThread ? session?.thread : undefined
+  const thread = typeof value === "string" && (isBareId(value) || sessionLink(value)) ? value : undefined
   return {
     ...(harness && { harness }),
     ...(model && { model }),
