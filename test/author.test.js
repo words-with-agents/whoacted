@@ -48,9 +48,13 @@ test("snapshot each write and scope private links to the authenticated principal
     assert.equal(forReader(actions.updated(input), "other").agent.session.thread, undefined)
     assert.equal(sessionLink(id), null)
   }
-  for (const bad of ["javascript:alert(1)", "javascript:%61lert", "https://a:b@example.org", "two words", ""]) {
+  for (const bad of [
+    "file:///home/alice/.ssh/id_rsa", "file:private", "/home/alice", "C:/Users/alice", "./private", "env/../private",
+    "ftp://example.org", "//example.org", "t3-thread://v2/env/", "https://", "https://a:b@example.org",
+    "javascript:alert(1)", "javascript:%61lert", "JavaScript:document.cookie", "two words", "",
+  ]) {
     session.thread = bad
-    assert.equal(actions.updated(input).agent.session.thread, undefined)
+    assert.equal(actions.updated(input).agent.session.thread, undefined, bad)
   }
 })
 
