@@ -59,9 +59,13 @@ export interface ActionInput extends Attribution {
   at?: number
 }
 
+/** A bare id names no host. Its characters stay inert if an application mistakes it for a link. */
+const BARE_ID = /^[\w.:/-]+$/
+
 function snapshot(agent: Agent, includeThread: boolean): Agent {
   const { harness, model, session } = agent
-  const thread = includeThread && sessionLink(session?.thread) ? session?.thread : undefined
+  const kept = session?.thread && (BARE_ID.test(session.thread) || sessionLink(session.thread))
+  const thread = includeThread && kept ? session?.thread : undefined
   return {
     ...(harness && { harness }),
     ...(model && { model }),

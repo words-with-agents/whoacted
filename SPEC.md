@@ -13,7 +13,7 @@ Each successful change has its own attribution. A draft can be started by one se
 | `principal.name`, `principal.kind` | Optional display name and one of `person`, `guest`, `service`. |
 | `client` | Connected application identified by the server, when known. |
 | `agent.harness`, `agent.model` | Executing tool and exact model reported for this action. |
-| `agent.session.harness`, `agent.session.thread` | Host application and its private conversation link, when available. |
+| `agent.session.harness`, `agent.session.thread` | Host application and its private conversation link or identifier, when available. |
 
 Omit unknown fields. Omit `agent` for direct human actions. A server that knows an agent acted can store an empty agent object when no metadata is available. Represent unattended jobs with their actual service principal. Keep human sponsorship and any explicit approval as separate evidence in the application. Never infer consent from account access.
 
@@ -21,7 +21,7 @@ Omit unknown fields. Omit `agent` for direct human actions. A server that knows 
 
 1. Authenticate and authorize each operation independently. Assign its principal from the request context. A resource owner, a previous writer or a name supplied by a model cannot establish identity.
 2. Store the action with the mutation, including edits, replies, resolutions, restores and deletes. Preserve earlier records when ownership changes. Distinguish missing historical attribution from a known human write.
-3. Treat claims about the harness, model and session as unverified. Validate field types and lengths. Accept only navigation links without secrets. Never copy prompts, credentials, transcripts or local paths into attribution.
+3. Treat claims about the harness, model and session as unverified. Validate field types and lengths. Accept only navigation links without secrets, or bare identifiers made of letters, digits and `. _ - : /`. Never copy prompts, credentials, transcripts or local paths into attribution.
 4. Check resource access first. Keep session links private to the authenticated principal by default. Omit them from public exports, logs and notifications. The destination must enforce its own access rules.
 5. Present the agent first, then the responsible account, as in `Codex (Ana)`. Make time and known origin available. Group agent actions only when their session and principal are known to match. Two hidden links cannot establish a match.
 

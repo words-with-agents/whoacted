@@ -41,8 +41,17 @@ test("snapshot each write and scope private links to the authenticated principal
   assert.equal(forReader(first, "p").agent.session.thread, "t3-thread://v2/env/first")
   principal.kind = "guest"
   assert.equal(forReader(actions.updated(input), "p").agent.session.thread, undefined)
-  session.thread = "javascript:alert(1)"
-  assert.equal(actions.updated(input).agent.session.thread, undefined)
+  principal.kind = undefined
+  for (const id of ["claude:abc", "codex:019a-7f", "env/thread_1.2"]) {
+    session.thread = id
+    assert.equal(forReader(actions.updated(input), "p").agent.session.thread, id)
+    assert.equal(forReader(actions.updated(input), "other").agent.session.thread, undefined)
+    assert.equal(sessionLink(id), null)
+  }
+  for (const bad of ["javascript:alert(1)", "javascript:%61lert", "https://a:b@example.org", "two words", ""]) {
+    session.thread = bad
+    assert.equal(actions.updated(input).agent.session.thread, undefined)
+  }
 })
 
 test("direct writes have no inferred agent or inherited origin", () => {
