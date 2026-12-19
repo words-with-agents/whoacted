@@ -26,3 +26,9 @@ Omit unknown fields. Omit `agent` for direct human actions. A server that knows 
 5. Present the agent first, then the responsible account, as in `Codex (Ana)`. Make time and known origin available. Group agent actions only when their session and principal are known to match. Two hidden links cannot establish a match.
 
 A T3 Code link uses `t3-thread://v2/<environment>/<thread>`. The environment ends at the first slash. Treat the remaining thread identifier as opaque and encode each identifier as a single path segment for web navigation. Preserve native links with dot segments to avoid browser path normalization.
+
+## Carrier
+
+A process can pass its actor to another process with the environment variable `WHOACTED_ACTOR` or the HTTP header `Whoacted-Actor`. The value is `field=value` pairs separated by `; `, for example `kind=service; harness=claude-code; origin=babysitter`. Fields are `kind` (`person`, `service` or `guest`), `harness`, `model` and `origin`. A value is at most 64 characters of letters, digits and `. _ - : /` that is a bare identifier, not a URL or a path. The whole carrier is at most 256 characters. A reader drops unknown fields and ignores a carrier that is malformed, repeats a field or breaks these limits. Session links never travel in the carrier.
+
+The carrier is an unverified claim and a routing hint, such as telling unattended jobs from interactive sessions. It is never identity. Assign the principal from the authenticated request as in Boundaries.

@@ -106,3 +106,52 @@ export function forReader<Name extends string>(event: Action<Name>, readerId?: s
   if (!agent) return event
   return { ...event, agent: snapshot(agent, !!readerId && readerId === principal.id && principal.kind !== "guest") }
 }
+
+/** Environment variable that carries an actor between processes. */
+export const ACTOR_ENV = "WHOACTED_ACTOR"
+/** HTTP header that carries an actor between services. */
+export const ACTOR_HEADER = "Whoacted-Actor"
+
+/** An unverified claim about who is acting. A routing hint, never identity. */
+export interface Actor {
+  kind?: NonNullable<Principal["kind"]>
+  harness?: string
+  model?: string
+  /** What started the work, such as `webhook`. */
+  origin?: string
+}
+
+const actorFields = ["kind", "harness", "model", "origin"] as const
+const actorKinds = ["person", "service", "guest"]
+const maxActorLength = 256
+
+function actorField(key: string, value: unknown): string | undefined {
+  if (typeof value !== "string" || value.length > 64 || !isBareId(value)) return undefined
+  return key !== "kind" || actorKinds.includes(value) ? value : undefined
+}
+
+/** Encode an actor as `kind=service; harness=claude-code; origin=babysitter`. Invalid or unknown fields are dropped. */
+export function encodeActor(actor: Actor): string | undefined {
+  const parts = actorFields.flatMap(key => {
+    const value = actorField(key, actor[key])
+    return value ? [`${key}=${value}`] : []
+  })
+  const value = parts.join("; ")
+  return value && value.length <= maxActorLength ? value : undefined
+}
+
+/** Parse the `WHOACTED_ACTOR` environment value or `Whoacted-Actor` header. Returns `undefined` for anything else. */
+export function readActor(value: unknown): Actor | undefined {
+  if (typeof value !== "string" || value.length > maxActorLength) return undefined
+  const actor: Record<string, string> = {}
+  for (const part of value.split(";")) {
+    if (!part.trim()) continue
+    const [key, field, ...rest] = part.split("=").map(item => item.trim())
+    if (rest.length || !key || field === undefined) return undefined
+    if (!(actorFields as readonly string[]).includes(key)) continue
+    const checked = actorField(key, field)
+    if (!checked || key in actor) return undefined
+    actor[key] = checked
+  }
+  return Object.keys(actor).length ? actor as Actor : undefined
+}
