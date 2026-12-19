@@ -65,7 +65,7 @@ This ESM package has no runtime dependencies. Authenticate and authorize each wr
 Treat [Readerly](https://github.com/words-with-agents/readerly) detection as hints. A wrapper ID lacks the T3 Code environment, so ask the host for the full link or omit it.
 
 - [Session privacy](https://words-with-agents.github.io/whoacted/#privacy), reader access
-- [API](https://words-with-agents.github.io/whoacted/#api), five functions
+- [API](https://words-with-agents.github.io/whoacted/#api), seven functions
 - [Specification](SPEC.md), shipped language-independent contract
 - [Agent guide](skills/whoacted/SKILL.md), handoffs and voice commands
 

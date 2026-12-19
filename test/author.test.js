@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { agentIdentity, defineActions, forReader, formatAuthor, sessionLink } from "whoacted"
+import { ACTOR_ENV, ACTOR_HEADER, agentIdentity, defineActions, encodeActor, readActor, forReader, formatAuthor, sessionLink } from "whoacted"
 
 test("credit the agent first and keep a distinct connected client", () => {
   assert.equal(formatAuthor("Ana"), "Ana")
@@ -65,4 +65,36 @@ test("direct writes have no inferred agent or inherited origin", () => {
   assert.equal(event.agent, undefined)
   assert.throws(() => write({ ...event, principal: { id: " " } }), TypeError)
   assert.throws(() => write({ ...event, at: NaN }), TypeError)
+})
+
+test("carry an actor between processes", () => {
+  const actor = { kind: "service", harness: "claude-code", model: "m-1", origin: "babysitter" }
+  const value = encodeActor(actor)
+  assert.equal(value, "kind=service; harness=claude-code; model=m-1; origin=babysitter")
+  assert.deepEqual(readActor(value), actor)
+  assert.equal(readActor("kind=service;harness=claude-code").harness, "claude-code")
+  assert.equal(encodeActor({}), undefined)
+  assert.equal(ACTOR_ENV, "WHOACTED_ACTOR")
+  assert.equal(ACTOR_HEADER, "Whoacted-Actor")
+})
+
+test("an environment value and a header share one parser and drop unknown fields", () => {
+  const value = "kind=person; token=abc; origin=cli"
+  assert.deepEqual(readActor(value), { kind: "person", origin: "cli" })
+  assert.deepEqual(readActor(new Headers({ [ACTOR_HEADER]: value }).get(ACTOR_HEADER)), readActor(value))
+  assert.deepEqual(readActor({ [ACTOR_ENV]: value }[ACTOR_ENV]), readActor(value))
+})
+
+test("reject an actor that is long, a path, a link, malformed or has a bad kind", () => {
+  const bad = [
+    undefined, null, 5, {}, ["kind=service"], "", ";", "kind", "kind=", "=service", "kind=robot", "kind=Service",
+    `origin=${"a".repeat(65)}`, `origin=a; ${"model=b; ".repeat(40)}`,
+    "origin=/etc/passwd", "origin=../x", "origin=a/../b", "origin=~/key", "origin=C:\\x", "origin=https://example.org",
+    "origin=a b", "origin=a\nb", "origin=caf\u00e9", "origin=a=b", "kind=service; kind=person", "model=a,b",
+  ]
+  for (const value of bad) assert.equal(readActor(value), undefined)
+  assert.equal(readActor("token=abc; prompt=hi"), undefined)
+  assert.equal(encodeActor({ kind: "robot", origin: "/etc" }), undefined)
+  assert.equal(encodeActor({ origin: "a".repeat(65) }), undefined)
+  assert.equal(encodeActor({ kind: "guest", origin: "a b", thread: "t3-thread://v2/e/t" }), "kind=guest")
 })
