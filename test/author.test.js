@@ -85,6 +85,13 @@ test("an environment value and a header share one parser and drop unknown fields
   assert.deepEqual(readActor({ [ACTOR_ENV]: value }[ACTOR_ENV]), readActor(value))
 })
 
+test("validate the whole carrier before dropping unknown fields", () => {
+  for (const extra of ["future=a; future=b", "future=", "future=/tmp/file", `future=${"a".repeat(65)}`]) {
+    assert.equal(readActor(`kind=service; ${extra}`), undefined, extra)
+  }
+  assert.deepEqual(readActor(`kind=service; future=${"a".repeat(64)}`), { kind: "service" })
+})
+
 test("reject an actor that is long, a path, a link, malformed or has a bad kind", () => {
   const bad = [
     undefined, null, 5, {}, ["kind=service"], "", ";", "kind", "kind=", "=service", "kind=robot", "kind=Service",
