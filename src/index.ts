@@ -144,14 +144,15 @@ export function encodeActor(actor: Actor): string | undefined {
 export function readActor(value: unknown): Actor | undefined {
   if (typeof value !== "string" || value.length > maxActorLength) return undefined
   const actor: Record<string, string> = {}
+  const seen = new Set<string>()
   for (const part of value.split(";")) {
     if (!part.trim()) continue
     const [key, field, ...rest] = part.split("=").map(item => item.trim())
-    if (rest.length || !key || field === undefined) return undefined
-    if (!(actorFields as readonly string[]).includes(key)) continue
+    if (rest.length || !key || seen.has(key)) return undefined
     const checked = actorField(key, field)
-    if (!checked || key in actor) return undefined
-    actor[key] = checked
+    if (!checked) return undefined
+    seen.add(key)
+    if ((actorFields as readonly string[]).includes(key)) actor[key] = checked
   }
   return Object.keys(actor).length ? actor as Actor : undefined
 }
