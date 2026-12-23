@@ -17,4 +17,4 @@ Send your own known fields on every write. Omit unknowns. Never reuse another se
 
 Keep links private. For voice commands, name the executing agent. The server verifies identity and approval.
 
-When you start another process or call a service as an unattended job, pass `WHOACTED_ACTOR` or the `Whoacted-Actor` header, built with `encodeActor({ kind: "service", harness, origin })`. It is an unverified routing hint. It never carries a session link.
+When you start another process or call a service as an unattended job, pass `WHOACTED_ACTOR` or the `Whoacted-Actor` header, built with `encodeActor({ kind: "service", harness, origin })`. Each value is a bare identifier of letters, digits and `. _ - : /`, so write `claude-code`, not `Claude Code`: a value with a space is left out without an error. It is an unverified routing hint. It never carries a session link.
