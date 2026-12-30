@@ -103,8 +103,9 @@ export function defineActions<Name extends string>(catalog: Record<Name, unknown
 /** Expose a private thread only to its authenticated principal. */
 export function forReader<Name extends string>(event: Action<Name>, readerId?: string | null): Action<Name> {
   const { principal, agent } = event
-  if (!agent) return event
-  return { ...event, agent: snapshot(agent, !!readerId && readerId === principal.id && principal.kind !== "guest") }
+  const view = { ...event, principal: { ...principal } }
+  if (agent) view.agent = snapshot(agent, !!readerId && readerId === principal.id && principal.kind !== "guest")
+  return view
 }
 
 /** Environment variable that carries an actor between processes. */
