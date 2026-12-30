@@ -58,6 +58,21 @@ test("snapshot each write and scope private links to the authenticated principal
   }
 })
 
+test("editing one reader's view leaves the recorded action and other views intact", () => {
+  const { edit } = defineActions({ edit: {} })
+  for (const agent of [undefined, { session: { thread: "first" } }]) {
+    const event = edit({ principal: { id: "p", name: "Ana" }, subject: "draft", agent })
+    const view = forReader(event)
+    view.principal.name = "Anonymous"
+    view.subject = "Hidden"
+    assert.equal(event.principal.name, "Ana")
+    assert.equal(event.subject, "draft")
+    const owner = forReader(event, "p")
+    assert.equal(owner.principal.name, "Ana")
+    assert.equal(owner.agent?.session.thread, agent?.session.thread)
+  }
+})
+
 test("direct writes have no inferred agent or inherited origin", () => {
   const { write } = defineActions({ write: {} })
   const event = write({ principal: { id: "a" }, subject: "x" })
